@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flux Site Priority Poll - DEMO</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f0f0f0;
+    }
+    .demo-banner {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 30px;
+      border-radius: 12px;
+      text-align: center;
+      margin-bottom: 30px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    }
+    .demo-banner h1 {
+      margin: 0 0 10px 0;
+      font-size: 2.5em;
+    }
+    .demo-banner p {
+      margin: 5px 0;
+      font-size: 1.1em;
+      opacity: 0.95;
+    }
+    .options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .option-card {
+      background: white;
+      border-radius: 12px;
+      padding: 30px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      transition: all 0.3s;
+      cursor: pointer;
+      text-decoration: none;
+      color: inherit;
+      display: block;
+    }
+    .option-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    }
+    .option-card h2 {
+      margin-top: 0;
+      color: #667eea;
+      font-size: 1.5em;
+    }
+    .option-card .icon {
+      font-size: 3em;
+      margin-bottom: 15px;
+    }
+    .option-card ul {
+      text-align: left;
+      padding-left: 20px;
+    }
+    .option-card li {
+      margin: 8px 0;
+    }
+    .btn {
+      display: inline-block;
+      background: #667eea;
+      color: white;
+      padding: 12px 30px;
+      border-radius: 8px;
+      text-decoration: none;
+      margin-top: 15px;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+    .btn:hover {
+      background: #5568d3;
+      transform: scale(1.05);
+    }
+    .info-box {
+      background: #fff3cd;
+      border-left: 4px solid #ffc107;
+      padding: 20px;
+      border-radius: 8px;
+      margin: 20px auto;
+      max-width: 800px;
+    }
+    .info-box h3 {
+      margin-top: 0;
+      color: #856404;
+    }
+    code {
+      background: #f5f5f5;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-family: 'Courier New', monospace;
+      font-size: 0.9em;
+    }
+    .footer {
+      text-align: center;
+      margin-top: 50px;
+      padding: 20px;
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-banner">
+    <h1>🗳️ Flux Site Priority Poll</h1>
+    <p>Demo Preview - Choose how to view</p>
+    <p style="font-size: 0.9em; opacity: 0.8;">NEON + ICOS Eddy-Covariance Sites Rating System</p>
+  </div>
+
+  <div class="info-box">
+    <h3>ℹ️ About This Demo</h3>
+    <p>The backend (Google Apps Script) isn't deployed yet, so you can explore the interface but can't submit actual votes. This is a preview to see the design and functionality before deployment.</p>
+    <p><strong>Features in this demo:</strong> 65 sites (45 NEON + 20 ICOS), interactive map, search/filters, rating buttons, dark mode support, mobile responsive design.</p>
+  </div>
+
+  <div class="options">
+    <a href="index.html" class="option-card">
+      <div class="icon">🔐</div>
+      <h2>Full Experience</h2>
+      <p>See the complete poll including the identity modal and login screen.</p>
+      <ul>
+        <li>Identity/passcode screen</li>
+        <li>Complete flow simulation</li>
+        <li>Error handling demo</li>
+        <li>Shows what users will see</li>
+      </ul>
+      <span class="btn">View Full Poll →</span>
+      <p style="font-size: 0.85em; color: #666; margin-top: 15px;">
+        Note: You'll see an error when trying to continue (backend not deployed)
+      </p>
+    </a>
+
+    <div class="option-card" onclick="openSkipLogin()">
+      <div class="icon">👀</div>
+      <h2>Skip to Interface</h2>
+      <p>Bypass the login screen and see the full poll interface immediately.</p>
+      <ul>
+        <li>No login required</li>
+        <li>Explore all features</li>
+        <li>See the map and cards</li>
+        <li>Test search & filters</li>
+      </ul>
+      <span class="btn">Quick Preview →</span>
+      <p style="font-size: 0.85em; color: #666; margin-top: 15px;">
+        Opens in a new tab with demo credentials
+      </p>
+    </div>
+
+    <div class="option-card" onclick="showInstructions()">
+      <div class="icon">🛠️</div>
+      <h2>Developer Mode</h2>
+      <p>Use browser console to manually bypass authentication and explore.</p>
+      <ul>
+        <li>Full control</li>
+        <li>Console access</li>
+        <li>Debug features</li>
+        <li>Inspect behavior</li>
+      </ul>
+      <span class="btn">Show Instructions →</span>
+    </div>
+  </div>
+
+  <div class="footer">
+    <p><strong>Technical Stack:</strong> Vanilla JavaScript, Leaflet.js, Google Apps Script, GitHub Pages</p>
+    <p><strong>To stop the demo server:</strong> <code>pkill -f "http.server 8080"</code></p>
+    <p style="margin-top: 20px;">
+      <a href="README.md" style="color: #667eea;">📖 Read Documentation</a> |
+      <a href="DEPLOYMENT_GUIDE.md" style="color: #667eea;">🚀 Deployment Guide</a>
+    </p>
+  </div>
+
+  <script>
+    function openSkipLogin() {
+      const demoPage = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Poll Demo - Interface Preview</title>
+  <script>
+    // Auto-load the poll and bypass authentication
+    window.addEventListener('DOMContentLoaded', function() {
+      setTimeout(function() {
+        // Create demo config
+        window.POLL_CONFIG = {
+          API_URL: "demo-mode-no-backend",
+          POLL_TITLE: "NEON + ICOS Flux Site Priority Poll (DEMO)",
+          SHOW_RESULTS_TO_VOTERS: true,
+          RESULTS_REFRESH_INTERVAL: 30000,
+        };
+
+        // Load the main page in an iframe
+        const iframe = document.createElement('iframe');
+        iframe.src = 'index.html';
+        iframe.style.width = '100%';
+        iframe.style.height = '100vh';
+        iframe.style.border = 'none';
+        document.body.appendChild(iframe);
+
+        // After iframe loads, bypass auth
+        iframe.onload = function() {
+          try {
+            const iframeDoc = iframe.contentWindow;
+            iframeDoc.app.identity = {
+              voter: "demo_user",
+              displayName: "Demo User",
+              passcode: "demo"
+            };
+            iframeDoc.app.loadData();
+            iframeDoc.document.getElementById('identity-modal').classList.remove('show');
+          } catch(e) {
+            console.log('Could not bypass auth:', e);
+          }
+        };
+      }, 100);
+    });
+  <\/script>
+</head>
+<body style="margin: 0; padding: 0;">
+  <div style="background: #667eea; color: white; padding: 10px; text-align: center; font-family: sans-serif;">
+    🎭 DEMO MODE - Backend not connected
+  </div>
+</body>
+</html>
+      `;
+
+      const blob = new Blob([demoPage], { type: 'text/html' });
+      const url = URL.createObjectURL(blob);
+      window.open(url, '_blank');
+    }
+
+    function showInstructions() {
+      const instructions = `
+╔════════════════════════════════════════════════════════════╗
+║              DEVELOPER MODE INSTRUCTIONS                   ║
+╚════════════════════════════════════════════════════════════╝
+
+1. Open index.html in your browser
+2. Press F12 to open Developer Tools
+3. Go to the "Console" tab
+4. Paste this code and press Enter:
+
+   app.identity = {
+     voter: "demo",
+     displayName: "Demo User",
+     passcode: "demo"
+   };
+   app.sites = [];
+   fetch("sites.json")
+     .then(r => r.json())
+     .then(d => {
+       app.sites = d;
+       app.initializeUI();
+       app.render();
+     });
+   document.getElementById("identity-modal")
+     .classList.remove("show");
+
+5. The poll interface will load without authentication!
+
+You can now:
+✓ Browse all 65 sites
+✓ Interact with the map
+✓ Use search and filters
+✓ Click rating buttons (won't save without backend)
+✓ Test mobile layout (resize browser)
+✓ Toggle dark mode (system settings)
+      `;
+
+      alert(instructions);
+      console.log(instructions);
+    }
+  </script>
+</body>
+</html>

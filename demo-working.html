@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flux Site Priority Poll</title>
+
+  <!-- Leaflet for maps -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <style>
+    :root {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f5f5f5;
+      --bg-card: #ffffff;
+      --bg-hover: #f0f0f0;
+      --text-primary: #212121;
+      --text-secondary: #757575;
+      --border: #e0e0e0;
+      --accent: #1976d2;
+      --accent-hover: #1565c0;
+      --success: #4caf50;
+      --warning: #ff9800;
+      --error: #f44336;
+
+      /* IGBP colors (colorblind-friendly) */
+      --igbp-enf: #1b5e20;
+      --igbp-ebf: #00897b;
+      --igbp-dbf: #8bc34a;
+      --igbp-mf: #827717;
+      --igbp-csh: #a1887f;
+      --igbp-osh: #ef6c00;
+      --igbp-sav: #fdd835;
+      --igbp-gra: #c0ca33;
+      --igbp-cro: #8e24aa;
+      --igbp-wet: #1e88e5;
+      --igbp-cvm: #e91e63;
+      --igbp-other: #9e9e9e;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #121212;
+        --bg-secondary: #1e1e1e;
+        --bg-card: #2a2a2a;
+        --bg-hover: #3a3a3a;
+        --text-primary: #ffffff;
+        --text-secondary: #b0b0b0;
+        --border: #404040;
+        --accent: #64b5f6;
+        --accent-hover: #90caf9;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 1rem;
+    }
+
+    header {
+      text-align: center;
+      padding: 2rem 0;
+      border-bottom: 2px solid var(--border);
+      margin-bottom: 2rem;
+    }
+
+    h1 {
+      font-size: 2rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .subtitle {
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+    }
+
+    .main-content {
+      display: grid;
+      grid-template-columns: 1fr 400px;
+      gap: 2rem;
+    }
+
+    @media (max-width: 900px) {
+      .main-content {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        order: -1;
+      }
+    }
+
+    .controls {
+      background: var(--bg-card);
+      padding: 1.5rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-bottom: 1.5rem;
+    }
+
+    .control-row {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .control-group {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 0.25rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    input, select {
+      width: 100%;
+      padding: 0.5rem;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-size: 0.875rem;
+    }
+
+    .stats {
+      text-align: center;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      margin-top: 1rem;
+    }
+
+    .site-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin-bottom: 1rem;
+      transition: all 0.2s;
+    }
+
+    .site-card:hover {
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    .site-card.highlighted {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent);
+    }
+
+    .site-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: start;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .site-id {
+      font-weight: 600;
+      font-size: 1.1rem;
+    }
+
+    .site-name {
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+    }
+
+    .chips {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.25rem 0.75rem;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .chip.network {
+      background: var(--accent);
+      color: white;
+      border: none;
+    }
+
+    .igbp-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .site-metadata {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+      gap: 0.5rem;
+      margin: 1rem 0;
+      font-size: 0.875rem;
+    }
+
+    .meta-item {
+      color: var(--text-secondary);
+    }
+
+    .meta-value {
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .rating-buttons {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+
+    .rating-btn {
+      flex: 1;
+      padding: 0.75rem;
+      border: 2px solid var(--border);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+
+    .rating-btn:hover {
+      background: var(--bg-hover);
+      border-color: var(--accent);
+    }
+
+    .rating-btn.selected {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+
+    .rating-btn.low.selected { background: #f44336; border-color: #f44336; }
+    .rating-btn.medium.selected { background: #ff9800; border-color: #ff9800; }
+    .rating-btn.high.selected { background: #4caf50; border-color: #4caf50; }
+
+    .results {
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.875rem;
+    }
+
+    .results-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 0.5rem;
+      color: var(--text-secondary);
+    }
+
+    .distribution-bar {
+      display: flex;
+      height: 24px;
+      border-radius: 4px;
+      overflow: hidden;
+      background: var(--bg-secondary);
+    }
+
+    .dist-low { background: #f44336; }
+    .dist-medium { background: #ff9800; }
+    .dist-high { background: #4caf50; }
+
+    .sidebar {
+      position: sticky;
+      top: 1rem;
+      height: fit-content;
+    }
+
+    .map-container {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 1rem;
+    }
+
+    #map {
+      height: 500px;
+      width: 100%;
+    }
+
+    .legend {
+      padding: 1rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .legend-title {
+      font-weight: 600;
+      margin-bottom: 0.75rem;
+      font-size: 0.875rem;
+    }
+
+    .legend-items {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.5rem;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.75rem;
+      cursor: pointer;
+      padding: 0.25rem;
+      border-radius: 4px;
+      transition: background 0.2s;
+    }
+
+    .legend-item:hover {
+      background: var(--bg-hover);
+    }
+
+    .legend-item.dimmed {
+      opacity: 0.4;
+    }
+
+    .legend-color {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.5);
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+
+    .modal.show {
+      display: flex;
+    }
+
+    .modal-content {
+      background: var(--bg-card);
+      padding: 2rem;
+      border-radius: 8px;
+      max-width: 400px;
+      width: 90%;
+    }
+
+    .modal-content h2 {
+      margin-bottom: 1rem;
+    }
+
+    .modal-content input {
+      margin-bottom: 1rem;
+    }
+
+    .button {
+      padding: 0.75rem 1.5rem;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 500;
+      width: 100%;
+      transition: background 0.2s;
+    }
+
+    .button:hover {
+      background: var(--accent-hover);
+    }
+
+    .button.secondary {
+      background: transparent;
+      color: var(--accent);
+      border: 2px solid var(--accent);
+    }
+
+    .button.secondary:hover {
+      background: var(--bg-hover);
+    }
+
+    .status-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      padding: 0.25rem 0.75rem;
+      border-radius: 12px;
+      background: var(--bg-secondary);
+    }
+
+    .status-indicator.saving { color: var(--warning); }
+    .status-indicator.saved { color: var(--success); }
+    .status-indicator.error { color: var(--error); }
+
+    .loading {
+      text-align: center;
+      padding: 2rem;
+      color: var(--text-secondary);
+    }
+
+    .error-message {
+      background: #ffebee;
+      color: #c62828;
+      padding: 1rem;
+      border-radius: 6px;
+      margin: 1rem 0;
+      border: 1px solid #ef9a9a;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .error-message {
+        background: #3a1f1f;
+        color: #ef5350;
+        border-color: #5a2f2f;
+      }
+    }
+
+    .privacy-notice {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      margin-top: 1rem;
+      line-height: 1.4;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    .admin-section {
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <div id="identity-modal" class="modal show">
+    <div class="modal-content">
+      <h2>Welcome!</h2>
+      <p style="margin-bottom: 1.5rem; color: var(--text-secondary);">
+        Please enter your name or email and the poll passcode to continue.
+      </p>
+      <label for="user-name">Name or Email</label>
+      <input type="text" id="user-name" placeholder="Your name or email" required>
+      <label for="passcode">Passcode</label>
+      <input type="password" id="passcode" placeholder="Poll passcode" required>
+      <div id="identity-error" class="error-message" style="display: none;"></div>
+      <button class="button" onclick="app.submitIdentity()">Continue</button>
+      <div class="privacy-notice">
+        We collect your name/email, ratings, and timestamps. Only aggregated results
+        are shown to participants. The poll owner can export full data.
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <header>
+      <h1 id="poll-title">Flux Site Priority Poll</h1>
+      <div class="subtitle">
+        Rate eddy-covariance flux sites by priority: Low (1), Medium (2), or High (3)
+      </div>
+      <div class="subtitle" style="margin-top: 0.5rem;">
+        <a href="#" onclick="app.switchUser(); return false;">Not you? Switch user</a>
+        <span id="save-status" class="status-indicator" style="margin-left: 1rem;"></span>
+      </div>
+    </header>
+
+    <div class="main-content">
+      <div class="sites-section">
+        <div class="controls">
+          <div class="control-row">
+            <div class="control-group">
+              <label for="search">Search</label>
+              <input type="text" id="search" placeholder="Site ID or name">
+            </div>
+            <div class="control-group">
+              <label for="network-filter">Network</label>
+              <select id="network-filter">
+                <option value="all">All</option>
+                <option value="NEON">NEON</option>
+                <option value="ICOS">ICOS</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="igbp-filter">IGBP</label>
+              <select id="igbp-filter">
+                <option value="all">All</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="sort">Sort by</label>
+              <select id="sort">
+                <option value="id">Site ID</option>
+                <option value="priority">Average Priority</option>
+                <option value="unrated">Unrated by Me First</option>
+              </select>
+            </div>
+          </div>
+          <div class="stats" id="stats-summary"></div>
+        </div>
+
+        <div id="sites-container" class="loading">Loading sites...</div>
+
+        <div id="admin-panel" class="admin-section" style="display: none;">
+          <h3>Admin Functions</h3>
+          <input type="password" id="admin-key" placeholder="Admin key" style="margin: 1rem 0;">
+          <button class="button" onclick="app.exportResults()">Download Results (CSV)</button>
+        </div>
+      </div>
+
+      <div class="sidebar">
+        <div class="map-container">
+          <div id="map"></div>
+          <div class="legend">
+            <div class="legend-title">IGBP Classes (click to filter)</div>
+            <div class="legend-items" id="legend-items"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script>
+    const app = {
+      sites: [],
+      myRatings: {},
+      allResults: {},
+      identity: null,
+      map: null,
+      markers: {},
+      igbpFilter: new Set(),
+      saveQueue: {},
+      saveTimer: null,
+
+      IGBP_COLORS: {
+        'ENF': 'var(--igbp-enf)',
+        'EBF': 'var(--igbp-ebf)',
+        'DBF': 'var(--igbp-dbf)',
+        'MF': 'var(--igbp-mf)',
+        'CSH': 'var(--igbp-csh)',
+        'OSH': 'var(--igbp-osh)',
+        'SAV': 'var(--igbp-sav)',
+        'GRA': 'var(--igbp-gra)',
+        'CRO': 'var(--igbp-cro)',
+        'WET': 'var(--igbp-wet)',
+        'CVM': 'var(--igbp-cvm)',
+      },
+
+      async init() {
+        // Set title from config
+        if (window.POLL_CONFIG?.POLL_TITLE) {
+          document.getElementById('poll-title').textContent = window.POLL_CONFIG.POLL_TITLE;
+        }
+
+        // Check for admin hash
+        if (window.location.hash === '#admin') {
+          document.getElementById('admin-panel').style.display = 'block';
+        }
+
+        // Try to load identity from localStorage
+        try {
+          const stored = localStorage.getItem('poll_identity');
+          if (stored) {
+            this.identity = JSON.parse(stored);
+            document.getElementById('identity-modal').classList.remove('show');
+          }
+        } catch (e) {
+          console.warn('localStorage not available');
+        }
+
+        if (this.identity) {
+          await this.loadData();
+        }
+      },
+
+      async submitIdentity() {
+        const name = document.getElementById('user-name').value.trim();
+        const passcode = document.getElementById('passcode').value;
+        const errorEl = document.getElementById('identity-error');
+
+        if (!name || name.length < 3) {
+          errorEl.textContent = 'Please enter your name or email (at least 3 characters)';
+          errorEl.style.display = 'block';
+          return;
+        }
+
+        if (!passcode) {
+          errorEl.textContent = 'Please enter the passcode';
+          errorEl.style.display = 'block';
+          return;
+        }
+
+        // Test the passcode by fetching results
+        try {
+          const response = await this.apiCall('results', { passcode });
+          if (!response.ok) {
+            throw new Error(response.error || 'Invalid passcode');
+          }
+
+          this.identity = {
+            voter: name.toLowerCase(),
+            displayName: name,
+            passcode
+          };
+
+          // Save to localStorage
+          try {
+            localStorage.setItem('poll_identity', JSON.stringify(this.identity));
+          } catch (e) {
+            console.warn('Could not save identity to localStorage');
+          }
+
+          document.getElementById('identity-modal').classList.remove('show');
+          await this.loadData();
+
+        } catch (error) {
+          errorEl.textContent = error.message || 'Could not verify passcode';
+          errorEl.style.display = 'block';
+        }
+      },
+
+      switchUser() {
+        try {
+          localStorage.removeItem('poll_identity');
+        } catch (e) {}
+        window.location.reload();
+      },
+
+      async loadData() {
+        // Load sites
+        const sitesResponse = await fetch('sites.json');
+        this.sites = await sitesResponse.json();
+
+        // Load my ratings and all results
+        await Promise.all([
+          this.loadMyRatings(),
+          this.loadResults()
+        ]);
+
+        this.initializeUI();
+        this.render();
+
+        // Start auto-refresh
+        if (window.POLL_CONFIG?.RESULTS_REFRESH_INTERVAL) {
+          setInterval(() => {
+            if (!document.hidden) {
+              this.loadResults();
+            }
+          }, window.POLL_CONFIG.RESULTS_REFRESH_INTERVAL);
+        }
+      },
+
+      async loadMyRatings() {
+        try {
+          const data = await this.apiCall('mine', {
+            voter: this.identity.voter,
+            passcode: this.identity.passcode
+          });
+          if (data.ok) {
+            this.myRatings = data.ratings || {};
+            // Also try to load from localStorage as backup
+            try {
+              const stored = localStorage.getItem(`ratings_${this.identity.voter}`);
+              if (stored) {
+                const localRatings = JSON.parse(stored);
+                this.myRatings = { ...localRatings, ...this.myRatings };
+              }
+            } catch (e) {}
+          }
+        } catch (error) {
+          console.error('Could not load ratings:', error);
+          // Try localStorage
+          try {
+            const stored = localStorage.getItem(`ratings_${this.identity.voter}`);
+            if (stored) {
+              this.myRatings = JSON.parse(stored);
+            }
+          } catch (e) {}
+        }
+      },
+
+      async loadResults() {
+        if (!window.POLL_CONFIG?.SHOW_RESULTS_TO_VOTERS) return;
+
+        try {
+          const data = await this.apiCall('results', {
+            passcode: this.identity.passcode
+          });
+          if (data.ok) {
+            this.allResults = data.sites || {};
+            if (this.sitesRendered) {
+              this.updateResultsDisplay();
+            }
+          }
+        } catch (error) {
+          console.error('Could not load results:', error);
+        }
+      },
+
+      async apiCall(action, params = {}) {
+        const url = window.POLL_CONFIG?.API_URL;
+        if (!url || url.includes('YOUR_APPS_SCRIPT')) {
+          throw new Error('API URL not configured. Please update config.js');
+        }
+
+        if (action === 'vote') {
+          // POST request
+          const response = await fetch(url, {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(params)
+          });
+          return await response.json();
+        } else {
+          // GET request
+          const queryParams = new URLSearchParams({ action, ...params });
+          const response = await fetch(`${url}?${queryParams}`, {
+            redirect: 'follow'
+          });
+          return await response.json();
+        }
+      },
+
+      initializeUI() {
+        // Initialize map
+        this.map = L.map('map');
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(this.map);
+
+        // Populate IGBP filter
+        const igbps = [...new Set(this.sites.map(s => s.igbp).filter(Boolean))].sort();
+        const igbpSelect = document.getElementById('igbp-filter');
+        igbps.forEach(igbp => {
+          const opt = document.createElement('option');
+          opt.value = igbp;
+          opt.textContent = igbp;
+          igbpSelect.appendChild(opt);
+        });
+
+        // Populate legend
+        const legendItems = document.getElementById('legend-items');
+        igbps.forEach(igbp => {
+          const item = document.createElement('div');
+          item.className = 'legend-item';
+          item.innerHTML = `
+            <div class="legend-color" style="background: ${this.getIGBPColor(igbp)}"></div>
+            <span>${igbp}</span>
+          `;
+          item.onclick = () => this.toggleIGBPFilter(igbp);
+          legendItems.appendChild(item);
+        });
+
+        // Event listeners
+        document.getElementById('search').oninput = () => this.render();
+        document.getElementById('network-filter').onchange = () => this.render();
+        document.getElementById('igbp-filter').onchange = () => this.render();
+        document.getElementById('sort').onchange = () => this.render();
+      },
+
+      render() {
+        const search = document.getElementById('search').value.toLowerCase();
+        const network = document.getElementById('network-filter').value;
+        const igbp = document.getElementById('igbp-filter').value;
+        const sort = document.getElementById('sort').value;
+
+        let filtered = this.sites.filter(site => {
+          if (search && !site.id.toLowerCase().includes(search) &&
+              !site.name.toLowerCase().includes(search)) return false;
+          if (network !== 'all' && site.network !== network) return false;
+          if (igbp !== 'all' && site.igbp !== igbp) return false;
+          if (this.igbpFilter.size > 0 && !this.igbpFilter.has(site.igbp)) return false;
+          return true;
+        });
+
+        // Sort
+        filtered.sort((a, b) => {
+          if (sort === 'id') return a.id.localeCompare(b.id);
+          if (sort === 'priority') {
+            const aAvg = this.allResults[a.id]?.avg || 0;
+            const bAvg = this.allResults[b.id]?.avg || 0;
+            return bAvg - aAvg;
+          }
+          if (sort === 'unrated') {
+            const aRated = this.myRatings[a.id] ? 1 : 0;
+            const bRated = this.myRatings[b.id] ? 1 : 0;
+            if (aRated !== bRated) return aRated - bRated;
+            return a.id.localeCompare(b.id);
+          }
+        });
+
+        // Render sites
+        const container = document.getElementById('sites-container');
+        container.className = '';
+        container.innerHTML = filtered.map(site => this.renderSiteCard(site)).join('');
+
+        // Update map
+        this.updateMap(filtered);
+
+        // Update stats
+        const myRatedCount = Object.keys(this.myRatings).length;
+        const participants = this.allResults.participants || 1;
+        document.getElementById('stats-summary').textContent =
+          `${myRatedCount} of ${this.sites.length} rated by you · ${participants} participant${participants !== 1 ? 's' : ''}`;
+
+        this.sitesRendered = true;
+      },
+
+      renderSiteCard(site) {
+        const rating = this.myRatings[site.id];
+        const results = this.allResults[site.id];
+        const hasCoords = site.lat && site.lon;
+
+        return `
+          <div class="site-card" id="site-${site.id}" data-site-id="${site.id}">
+            <div class="site-header">
+              <div>
+                <div class="site-id">${site.id}</div>
+                <div class="site-name">${site.name}</div>
+              </div>
+              <div class="chips">
+                <span class="chip network">${site.network}</span>
+                <span class="chip">
+                  <span class="igbp-dot" style="background: ${this.getIGBPColor(site.igbp)}"></span>
+                  ${site.igbp || '—'}
+                </span>
+                ${!hasCoords ? '<span class="chip">not mapped</span>' : ''}
+              </div>
+            </div>
+            <div class="site-metadata">
+              <div class="meta-item">
+                Köppen: <span class="meta-value">${site.koppen || '—'}</span>
+              </div>
+              <div class="meta-item">
+                MAT: <span class="meta-value">${site.mat_c ? site.mat_c + '°C' : '—'}</span>
+              </div>
+              <div class="meta-item">
+                MAP: <span class="meta-value">${site.map_mm ? site.map_mm + ' mm' : '—'}</span>
+              </div>
+            </div>
+            <div class="rating-buttons">
+              <button class="rating-btn low ${rating === 1 ? 'selected' : ''}"
+                      onclick="app.rate('${site.id}', ${rating === 1 ? 'null' : '1'})">
+                Low (1)
+              </button>
+              <button class="rating-btn medium ${rating === 2 ? 'selected' : ''}"
+                      onclick="app.rate('${site.id}', ${rating === 2 ? 'null' : '2'})">
+                Medium (2)
+              </button>
+              <button class="rating-btn high ${rating === 3 ? 'selected' : ''}"
+                      onclick="app.rate('${site.id}', ${rating === 3 ? 'null' : '3'})">
+                High (3)
+              </button>
+            </div>
+            ${results ? this.renderResults(results) : ''}
+          </div>
+        `;
+      },
+
+      renderResults(results) {
+        const { n, avg, c1, c2, c3 } = results;
+        if (n === 0) return '';
+
+        const p1 = (c1 / n) * 100;
+        const p2 = (c2 / n) * 100;
+        const p3 = (c3 / n) * 100;
+
+        return `
+          <div class="results">
+            <div class="results-header">
+              <span>Average: <strong>${avg.toFixed(2)}</strong></span>
+              <span>${n} vote${n !== 1 ? 's' : ''}</span>
+            </div>
+            <div class="distribution-bar">
+              ${p1 > 0 ? `<div class="dist-low" style="width: ${p1}%" title="Low: ${c1}"></div>` : ''}
+              ${p2 > 0 ? `<div class="dist-medium" style="width: ${p2}%" title="Medium: ${c2}"></div>` : ''}
+              ${p3 > 0 ? `<div class="dist-high" style="width: ${p3}%" title="High: ${c3}"></div>` : ''}
+            </div>
+          </div>
+        `;
+      },
+
+      updateResultsDisplay() {
+        this.sites.forEach(site => {
+          const card = document.getElementById(`site-${site.id}`);
+          if (!card) return;
+          const results = this.allResults[site.id];
+          const existingResults = card.querySelector('.results');
+          if (results && results.n > 0) {
+            const html = this.renderResults(results);
+            if (existingResults) {
+              existingResults.outerHTML = html;
+            } else {
+              card.insertAdjacentHTML('beforeend', html);
+            }
+          } else if (existingResults) {
+            existingResults.remove();
+          }
+        });
+      },
+
+      updateMap(sites) {
+        // Clear existing markers
+        Object.values(this.markers).forEach(m => m.remove());
+        this.markers = {};
+
+        // Add markers for sites with coordinates
+        const bounds = [];
+        sites.forEach(site => {
+          if (!site.lat || !site.lon) return;
+
+          const lat = parseFloat(site.lat);
+          const lon = parseFloat(site.lon);
+          const color = this.getIGBPColor(site.igbp);
+
+          const marker = L.circleMarker([lat, lon], {
+            radius: 7,
+            fillColor: color,
+            color: site.network === 'ICOS' ? '#000' : color,
+            weight: site.network === 'ICOS' ? 2 : 1,
+            opacity: 1,
+            fillOpacity: 0.8
+          }).addTo(this.map);
+
+          const rating = this.myRatings[site.id];
+          const ratingText = rating ? ['Low', 'Medium', 'High'][rating - 1] : 'Not rated';
+
+          marker.bindPopup(`
+            <strong>${site.id}</strong><br>
+            ${site.name}<br>
+            <em>${site.igbp || '—'}</em><br>
+            Your rating: <strong>${ratingText}</strong>
+          `);
+
+          marker.on('click', () => {
+            this.highlightSite(site.id);
+          });
+
+          this.markers[site.id] = marker;
+          bounds.push([lat, lon]);
+        });
+
+        if (bounds.length > 0) {
+          this.map.fitBounds(bounds, { padding: [20, 20] });
+        }
+      },
+
+      highlightSite(siteId) {
+        // Remove existing highlights
+        document.querySelectorAll('.site-card.highlighted').forEach(el => {
+          el.classList.remove('highlighted');
+        });
+
+        // Highlight and scroll to site
+        const card = document.getElementById(`site-${siteId}`);
+        if (card) {
+          card.classList.add('highlighted');
+          card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setTimeout(() => card.classList.remove('highlighted'), 2000);
+        }
+      },
+
+      toggleIGBPFilter(igbp) {
+        if (this.igbpFilter.has(igbp)) {
+          this.igbpFilter.delete(igbp);
+        } else {
+          this.igbpFilter.add(igbp);
+        }
+
+        // Update legend visual
+        document.querySelectorAll('.legend-item').forEach(item => {
+          const itemIgbp = item.textContent.trim();
+          if (this.igbpFilter.size > 0 && this.igbpFilter.has(itemIgbp)) {
+            item.classList.add('dimmed');
+          } else {
+            item.classList.remove('dimmed');
+          }
+        });
+
+        this.render();
+      },
+
+      getIGBPColor(igbp) {
+        const varName = this.IGBP_COLORS[igbp];
+        if (!varName) return 'var(--igbp-other)';
+        return getComputedStyle(document.documentElement).getPropertyValue(varName.replace('var(', '').replace(')', ''));
+      },
+
+      rate(siteId, value) {
+        const rating = value === 'null' ? null : parseInt(value);
+
+        // Update local state
+        if (rating === null) {
+          delete this.myRatings[siteId];
+        } else {
+          this.myRatings[siteId] = rating;
+        }
+
+        // Update localStorage backup
+        try {
+          localStorage.setItem(`ratings_${this.identity.voter}`, JSON.stringify(this.myRatings));
+        } catch (e) {}
+
+        // Queue for saving
+        this.saveQueue[siteId] = rating;
+        this.debouncedSave();
+
+        // Re-render the card
+        const card = document.getElementById(`site-${siteId}`);
+        const site = this.sites.find(s => s.id === siteId);
+        if (card && site) {
+          card.outerHTML = this.renderSiteCard(site);
+        }
+
+        // Update marker popup
+        if (this.markers[siteId]) {
+          const marker = this.markers[siteId];
+          const ratingText = rating ? ['Low', 'Medium', 'High'][rating - 1] : 'Not rated';
+          const site = this.sites.find(s => s.id === siteId);
+          marker.setPopupContent(`
+            <strong>${site.id}</strong><br>
+            ${site.name}<br>
+            <em>${site.igbp || '—'}</em><br>
+            Your rating: <strong>${ratingText}</strong>
+          `);
+        }
+
+        // Update stats
+        const myRatedCount = Object.keys(this.myRatings).length;
+        const participants = this.allResults.participants || 1;
+        document.getElementById('stats-summary').textContent =
+          `${myRatedCount} of ${this.sites.length} rated by you · ${participants} participant${participants !== 1 ? 's' : ''}`;
+      },
+
+      debouncedSave() {
+        clearTimeout(this.saveTimer);
+        this.updateSaveStatus('saving');
+        this.saveTimer = setTimeout(() => this.savePendingRatings(), 300);
+      },
+
+      async savePendingRatings(retryCount = 0) {
+        if (Object.keys(this.saveQueue).length === 0) return;
+
+        const ratingsToSave = { ...this.saveQueue };
+        this.saveQueue = {};
+
+        try {
+          const response = await this.apiCall('vote', {
+            action: 'vote',
+            passcode: this.identity.passcode,
+            voter: this.identity.voter,
+            name: this.identity.displayName,
+            ratings: ratingsToSave
+          });
+
+          if (response.ok) {
+            this.updateSaveStatus('saved');
+            // Refresh results after a short delay
+            setTimeout(() => this.loadResults(), 1000);
+          } else {
+            throw new Error(response.error || 'Save failed');
+          }
+        } catch (error) {
+          console.error('Save error:', error);
+
+          if (retryCount < 3) {
+            // Retry with exponential backoff
+            this.updateSaveStatus('error');
+            this.saveQueue = { ...this.saveQueue, ...ratingsToSave };
+            setTimeout(() => this.savePendingRatings(retryCount + 1), Math.pow(2, retryCount) * 1000);
+          } else {
+            this.updateSaveStatus('error');
+            // Keep in localStorage
+          }
+        }
+      },
+
+      updateSaveStatus(status) {
+        const statusEl = document.getElementById('save-status');
+        if (status === 'saving') {
+          statusEl.textContent = 'Saving…';
+          statusEl.className = 'status-indicator saving';
+          statusEl.style.display = 'inline-flex';
+        } else if (status === 'saved') {
+          statusEl.textContent = 'Saved';
+          statusEl.className = 'status-indicator saved';
+          statusEl.style.display = 'inline-flex';
+          setTimeout(() => {
+            statusEl.style.display = 'none';
+          }, 2000);
+        } else if (status === 'error') {
+          statusEl.textContent = "Couldn't save, retrying";
+          statusEl.className = 'status-indicator error';
+          statusEl.style.display = 'inline-flex';
+        }
+      },
+
+      async exportResults() {
+        const adminKey = document.getElementById('admin-key').value;
+        if (!adminKey) {
+          alert('Please enter the admin key');
+          return;
+        }
+
+        try {
+          const data = await this.apiCall('export', { admin: adminKey });
+          if (!data.ok) {
+            throw new Error(data.error || 'Export failed');
+          }
+
+          // Convert to CSV
+          const rows = data.votes;
+          if (!rows || rows.length === 0) {
+            alert('No votes to export');
+            return;
+          }
+
+          const headers = Object.keys(rows[0]);
+          const csv = [
+            headers.join(','),
+            ...rows.map(row => headers.map(h => {
+              const val = row[h] || '';
+              return val.toString().includes(',') ? `"${val}"` : val;
+            }).join(','))
+          ].join('\n');
+
+          // Download
+          const blob = new Blob([csv], { type: 'text/csv' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `poll-results-${new Date().toISOString().split('T')[0]}.csv`;
+          a.click();
+          URL.revokeObjectURL(url);
+
+        } catch (error) {
+          alert(error.message || 'Export failed');
+        }
+      }
+    };
+
+    // Initialize on load
+    window.addEventListener('DOMContentLoaded', () => app.init());
+  </script>
+</body>
+</html>

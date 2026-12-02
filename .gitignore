@@ -1,0 +1,22 @@
+# Configuration with secrets (if using domain-restricted deployment)
+# Uncomment the line below if you need to keep the API URL private
+# config.js
+
+# Cache and temporary files
+tools/cache/
+*.pyc
+__pycache__/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Local testing
+.pytest_cache/

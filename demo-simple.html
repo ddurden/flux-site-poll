@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Poll Demo - Quick Preview</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    .banner {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 15px;
+      text-align: center;
+      font-weight: bold;
+      position: sticky;
+      top: 0;
+      z-index: 1001;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    }
+    .container {
+      max-width: 1200px;
+      margin: 20px auto;
+      padding: 20px;
+    }
+    .instructions {
+      background: #fff3cd;
+      border-left: 4px solid #ffc107;
+      padding: 20px;
+      margin-bottom: 20px;
+      border-radius: 8px;
+    }
+    .btn {
+      display: inline-block;
+      background: #667eea;
+      color: white;
+      padding: 15px 30px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 600;
+      margin: 10px;
+      transition: all 0.3s;
+      border: none;
+      cursor: pointer;
+      font-size: 1em;
+    }
+    .btn:hover {
+      background: #5568d3;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    }
+    .btn-large {
+      font-size: 1.2em;
+      padding: 20px 40px;
+    }
+    .center {
+      text-align: center;
+    }
+    .code {
+      background: #2d2d2d;
+      color: #f8f8f2;
+      padding: 15px;
+      border-radius: 8px;
+      overflow-x: auto;
+      margin: 15px 0;
+      font-family: 'Courier New', monospace;
+      font-size: 0.9em;
+    }
+  </style>
+</head>
+<body>
+  <div class="banner">
+    🎭 DEMO MODE - Backend not connected
+  </div>
+
+  <div class="container">
+    <h1 style="text-align: center; color: #667eea;">Flux Site Poll - Quick Preview</h1>
+
+    <div class="instructions">
+      <h2 style="margin-top: 0;">📋 How to View the Poll</h2>
+      <p><strong>Since the backend isn't deployed yet</strong>, here are your options to preview the interface:</p>
+    </div>
+
+    <div class="center">
+      <h3>Option 1: Auto-Bypass Login (Easiest)</h3>
+      <p>Click the button below to open the poll with demo credentials automatically loaded:</p>
+      <button class="btn btn-large" onclick="openWithBypass()">🚀 Open Poll Demo</button>
+    </div>
+
+    <hr style="margin: 40px 0; border: none; border-top: 2px solid #e0e0e0;">
+
+    <div>
+      <h3>Option 2: Manual Console Method</h3>
+      <p>For developers who want full control:</p>
+      <ol>
+        <li>Open <a href="index.html" target="_blank">index.html</a> in a new tab</li>
+        <li>Press <strong>F12</strong> to open Developer Tools</li>
+        <li>Go to the <strong>Console</strong> tab</li>
+        <li>Copy and paste this code:</li>
+      </ol>
+
+      <div class="code">
+app.identity = { voter: "demo", displayName: "Demo User", passcode: "demo" };
+fetch("sites.json").then(r=>r.json()).then(d=>{
+  app.sites=d;
+  app.myRatings={};
+  app.allResults={};
+  app.initializeUI();
+  app.render();
+  document.getElementById("identity-modal").classList.remove("show");
+  console.log("✅ Demo loaded! You can now explore the poll.");
+});
+      </div>
+
+      <li>Press <strong>Enter</strong></li>
+      <li>The poll will load without requiring authentication!</li>
+    </div>
+
+    <hr style="margin: 40px 0; border: none; border-top: 2px solid #e0e0e0;">
+
+    <div>
+      <h3>What You'll See:</h3>
+      <ul style="line-height: 2;">
+        <li>✅ <strong>65 sites</strong> - 45 NEON + 20 ICOS stations</li>
+        <li>🗺️ <strong>Interactive map</strong> - Color-coded by ecosystem type (IGBP)</li>
+        <li>🔍 <strong>Search & filters</strong> - By network, IGBP class, or site name</li>
+        <li>⭐ <strong>Rating buttons</strong> - Low (1), Medium (2), High (3)</li>
+        <li>📊 <strong>Results bars</strong> - Visual distribution (demo data)</li>
+        <li>🌙 <strong>Dark mode</strong> - Respects your system theme</li>
+        <li>📱 <strong>Mobile layout</strong> - Try resizing your browser window</li>
+      </ul>
+    </div>
+
+    <div class="center" style="margin-top: 40px;">
+      <p><em>Note: Ratings will be saved to your browser's localStorage but won't sync to a server until the backend is deployed.</em></p>
+    </div>
+  </div>
+
+  <script>
+    function openWithBypass() {
+      // Open index.html and inject bypass code
+      const win = window.open('index.html', '_blank');
+      
+      // Wait for the page to load, then execute bypass
+      setTimeout(() => {
+        try {
+          win.postMessage({ type: 'demo-bypass' }, '*');
+        } catch(e) {
+          console.log('Could not auto-bypass, use manual method');
+        }
+      }, 1000);
+
+      // Also set up a message listener in case it works
+      window.addEventListener('message', (event) => {
+        if (event.data.type === 'demo-ready') {
+          console.log('Demo window is ready!');
+        }
+      });
+
+      alert('Opening poll in new tab...\n\nIf it asks for login:\n1. Press F12\n2. Go to Console\n3. Look for the bypass code or paste the manual code from this page');
+    }
+  </script>
+</body>
+</html>
